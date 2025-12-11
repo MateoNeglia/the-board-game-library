@@ -1,0 +1,47 @@
+{
+    "chat": {
+        "created_at": "11 de diciembre de 2025 a las 12:51:30 a.m. UTC-3(timestamp)",
+
+
+        "name": "Simon(string)",
+
+
+        "text": "re testeo(string)",
+
+
+        "userId": "eQm6TefPp9SRTubXmtX3qklaMjg1"
+    },
+    "games": {
+        "cover": "https://res.cloudinary.com/dqfarxblm/image/upload/v1763415865/images/games/hjnohgsyuatfb4tlto2n.jpg(string)",
+
+        "description":"Exploding Kittens es una versión de la ruleta rusa impulsada por gatitos. Los jugadores se turnan para sacar cartas hasta que alguien saca un gatito que explota y pierde el juego. El mazo se compone de cartas que te permiten evitar explotar mirando las cartas antes de robar, obligando a tu oponente a robar varias cartas o barajando el mazo. El juego se vuelve cada vez más intenso con cada carta que robas porque menos cartas quedan en la baraja significa más posibilidades de sacar al gatito y explotar en una bola de fuego de hipérbole felina.(string)",
+
+    "duration":"15 Min(string)",
+
+    "name":"Exploding Kittens: Recipes for Disaster(string)",
+
+    "player_count":"2 a 5(string)"
+
+    },
+
+    "pricing": {
+        "billingPeriod":"month(string)",
+        "created_at":"11 de diciembre de 2025 a las 12:51:30 a.m. UTC-3(timestamp)",
+
+        "description": "¿Querés probar distintos juegos sin compromiso? Con el plan mensual podés armar tu lista personalizada y recibir nuevos juegos cada mes. Descubrí títulos clásicos o probá las últimas novedades del mundo lúdico. Ideal para quienes disfrutan variar y quieren mantener su ludoteca siempre en movimiento.",
+
+        "features":[
+            "Renta hasta 2 juegos por mes",
+            "Acceso a catálogo estándar",
+            "Devolución gratuita en puntos de entrega",
+            "Atención al cliente por correo electrónico"
+        ],
+
+
+
+        "price":"5.34",
+
+        "title":"Suscripción Mensual"
+    },
+    
+}

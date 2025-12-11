@@ -1,0 +1,177 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /* ----------------------------------------------------
+     *  HELPERS
+     * ---------------------------------------------------- */
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // No permitir que un user común modifique su propio rol o admin flags
+    function noSensitiveChanges() {
+      return !(
+        "isAdmin" in request.resource.data ||
+        "admin" in request.resource.data ||
+        "role" in request.resource.data
+      );
+    }
+
+    /* ----------------------------------------------------
+     *  PURCHASES
+     * ---------------------------------------------------- */
+
+    match /purchases/{purchaseId} {
+      allow read;
+      allow create, update, delete: if true; // Mantengo tu comportamiento original
+
+      match /user_purchases/{purchaseId} {
+        allow read;
+        allow create, update, delete: if true; // Mantengo comportamiento
+      }
+    }
+
+    /* ----------------------------------------------------
+     *  GAMES
+     * ---------------------------------------------------- */
+
+    match /games/{gameId} {
+      allow read;
+      allow create, update, delete: if true; // Igual que en tu versión original
+    }
+
+    /* ----------------------------------------------------
+     *  PRICING (suscripciones)
+     * ---------------------------------------------------- */
+
+    match /pricing/{offerId} {
+      allow read: if true; // Público
+
+      // Solo admin puede administrar
+      allow create, update, delete: if isAdmin();
+    }
+
+    /* ----------------------------------------------------
+     *  CHAT GLOBAL
+     * ---------------------------------------------------- */
+
+    match /chat/{chatId} {
+      allow read, create: if isSignedIn();
+    }
+
+    /* ----------------------------------------------------
+     *  USERS
+     * ---------------------------------------------------- */
+
+    match /users/{userId} {
+      
+      allow read, create, update, delete: if isSignedIn() && (isAdmin() || isOwner(userId));      
+      
+
+      function isSubscriptionUpdate() {
+        return
+          "subscriptionId" in request.resource.data ||
+          "subscriptionTitle" in request.resource.data ||
+          "subscriptionSince" in request.resource.data;
+      }
+
+      // Actualizar perfil
+      allow update: if isSignedIn() &&
+        (isAdmin() || isOwner(userId)) &&
+        (noSensitiveChanges() || isSubscriptionUpdate());
+    }
+
+    /* ----------------------------------------------------
+     *  SUPPORT THREADS + MESSAGES
+     * ---------------------------------------------------- */
+
+    match /support_threads/{threadId} {
+
+      // Owner del thread o admin pueden leer y actualizar
+      allow read: if isSignedIn() &&
+        (isAdmin() || isOwner(resource.data.userId));
+
+      allow create: if isSignedIn() &&
+        isOwner(request.resource.data.userId);
+
+      allow update: if isSignedIn() &&
+        (isAdmin() || isOwner(resource.data.userId));
+
+      match /messages/{messageId} {
+
+        allow read: if isSignedIn() &&
+          ( isAdmin() ||
+            isOwner(
+              get(/databases/$(database)/documents/support_threads/$(threadId)).data.userId
+            )
+          );
+
+        allow create: if isSignedIn() &&
+          (
+            isAdmin() ||
+            request.auth.uid ==
+              get(/databases/$(database)/documents/support_threads/$(threadId)).data.userId
+          );
+      }
+    }
+    
+    /*--------------------------------------------
+    *RENTALS
+    *************************************************/
+    match /rentals/{rentalId} {
+      allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow update: if false; // only via backend admin process or cloud functions
+      allow delete: if false;
+    }
+    
+
+    /* ----------------------------------------------------
+     *  PRIVATE CHATS
+     * ---------------------------------------------------- */
+
+    match /private-chats/{chatId} {
+
+      // Solo admins o usuarios incluidos en el chat pueden leer/crear
+      allow read: if isSignedIn() &&
+        (isAdmin() || request.auth.uid in resource.data.users);
+
+      // Crear: usuario debe estar en lista users del documento a crear
+      allow create: if isSignedIn() &&
+        request.auth.uid in request.resource.data.users;
+
+      match /messages/{messageId} {
+
+        // Leer mensajes si forma parte del chat o es admin
+        allow read: if isSignedIn() &&
+          (isAdmin() ||
+           request.auth.uid in
+             get(/databases/$(database)/documents/private-chats/$(chatId)).data.users
+          );
+
+        // Crear mensaje si es admin o si pertenece al chat Y es el "from"
+        allow create: if isSignedIn() &&
+          (
+            isAdmin() ||
+            (
+              request.auth.uid in
+                get(/databases/$(database)/documents/private-chats/$(chatId)).data.users &&
+              request.auth.uid == request.resource.data.from
+            )
+          );
+      }
+    }
+  }
+}
